@@ -1,0 +1,8 @@
+*.pka
+*.pkt
+*.pcap*
+*.zip
+*.cfg
+*.env
+private/
+raw/
