@@ -8,8 +8,6 @@ Two access pairs negotiate bundles using different protocols. The routed core co
 
 ## Device configurations
 
-Expand a device to copy its command block from user EXEC mode.
-
 <details>
 <summary><strong>Core-RTR1</strong></summary>
 
@@ -994,7 +992,7 @@ Each row shows one point-to-point connection.
 
 ## Redundancy and services
 
-- SW1 and SW2 use LACP group 1 on Fa0/6–8. SW3 and SW4 use PAgP group 2 on Fa0/6–8. Check bundled members before disconnecting one in a disposable copy.
+- SW1 and SW2 use LACP group 1 on Fa0/6–8. SW3 and SW4 use PAgP group 2 on Fa0/6–8.
 - SW5 Fa0/5 connects to SW6 Fa0/7. Their Fa0/1 uplinks terminate on Core-SW1 Fa0/1 and Fa0/4 respectively. The reference uses local VLAN creation with transparent VTP, rapid PVST and one sticky MAC on user access ports.
 - Core-RTR1 is the sole redistribution point. Core-SW1 participates in both protocols and does not re-inject learned routes. Losing Core-RTR1 can interrupt cross-domain reachability.
 - SW7 serves VLAN 1. Use 192.168.1.3 for DNS and NTP, .4 for HTTP, .5 for mail and .1 as gateway. Core-RTR3 uses 192.168.1.2.

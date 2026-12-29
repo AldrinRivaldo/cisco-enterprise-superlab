@@ -2,7 +2,7 @@
 
 [Project overview](README.md)
 
-These are proposed checks for a repeat session in Packet Tracer. Record the device, source, destination, expected behavior and actual output for each test. Use commands supported by the simulated device.
+Each test isolates a forwarding decision in Packet Tracer. The expected behavior follows the [IOS reference files](design.md).
 
 ## 01 · Client to web server
 
@@ -37,7 +37,3 @@ These are proposed checks for a repeat session in Packet Tracer. Record the devi
 2. Check `show interfaces trunk` and `show spanning-tree` for the target VLAN. Identify the forwarding path and any alternate path.
 3. In a disposable lab copy, run a continuous connectivity check, disconnect one bundled member and inspect the remaining members. Restore the link and record packet loss and recovery.
 4. Check the OSPF and EIGRP neighbor tables and compare routing before and after the test. Note any changes separately from Layer 2 events.
-
-## Capturing results
-
-For labs 03 and 04, inspect the activity assessment if available before attributing missing points to a feature. Remove passwords, keys and personal identifiers from any output before publication.

@@ -8,8 +8,6 @@ A wireless client reaches the ISP through PAT. A public client reaches the inter
 
 ## Device configurations
 
-Expand a device to copy its command block from user EXEC mode.
-
 <details>
 <summary><strong>Core-RTR1</strong></summary>
 
@@ -816,6 +814,6 @@ Each row shows one point-to-point connection.
 
 - SW1 uses native VLAN 1. Set DNS, HTTP and mail to 192.168.1.2, .3 and .4 with gateway .1. Point web.lab.test and mail.lab.test to the corresponding addresses.
 - Connect the AP to SW2 Fa0/2 on VLAN 2. Set a private WPA2 key locally and join the three phones via DHCP.
-- The sample ISP client is 203.0.113.2/24 with gateway 203.0.113.1. Replace this example subnet if the ISP device is locked. The lab-only 103.1.1.0/24 segment follows the screenshot. Keep it isolated.
-- For this example, PAT uses 103.1.1.2 and static NAT maps the web server to 103.1.1.3. Check from the public client using HTTP. The sample ACL blocks wireless echo requests to web and mail while allowing HTTP.
-- Check the serial DCE ends before use. The serial ring is R1 S1/0 to R2 S1/0, R2 S1/1 to R4 S1/0, R4 S1/1 to R3 S1/1 and R1 S1/1 to R3 S1/0. SW4 is the chosen spanning-tree root.
+- The simulated public client uses 203.0.113.2/24 with gateway 203.0.113.1. The isolated ISP link uses 103.1.1.0/24.
+- For this example, PAT uses 103.1.1.2 and static NAT maps the web server to 103.1.1.3. The sample ACL blocks wireless echo requests to web and mail while allowing HTTP.
+- SW4 is the spanning-tree root for VLANs 8–13.

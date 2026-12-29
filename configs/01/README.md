@@ -8,8 +8,6 @@ Two multilayer switches route VLANs 10–70. Core-RTR3 connects the remaining us
 
 ## Device configurations
 
-Expand a device to copy its command block from user EXEC mode.
-
 <details>
 <summary><strong>Core-RTR1</strong></summary>
 
@@ -618,4 +616,4 @@ Each row shows one point-to-point connection.
 
 Set SVR-1 to 192.168.90.2 for DNS and SVR-2 to 192.168.90.3 for HTTP. Use gateway 192.168.90.1. Add a DNS A record for web.lab.test pointing to SVR-2.
 
-The reference ACL blocks all IP traffic from VLANs 10 and 60 to SVR-2. Test DNS from both VLANs, then compare HTTP with VLAN 20 as a permitted control.
+ACL 101 blocks IP traffic from VLANs 10 and 60 to SVR-2. VLAN 20 provides the permitted control case. DNS runs on SVR-1 and remains reachable from all three VLANs.

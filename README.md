@@ -8,7 +8,7 @@ I used four Cisco Packet Tracer labs to trace how traffic crosses VLANs, moves b
 
 ## Network topologies
 
-Select a topology to enlarge it or a lab title to open its device configurations.
+Each title links to the device configurations. The screenshots show the original Packet Tracer networks.
 
 | [01 · Inter-VLAN routing & ACLs](configs/01/README.md) | [02 · OSPF & EIGRP redistribution](configs/02/README.md) |
 |:---:|:---:|
@@ -18,11 +18,13 @@ Select a topology to enlarge it or a lab title to open its device configurations
 | [![Wireless clients and the internet edge](topologies/03.webp)](topologies/03.webp) | [![Parallel switch links and the routed core](topologies/04.webp)](topologies/04.webp) |
 | [11 configurations](configs/03/README.md) · [99% complete](evidence/03-progress.png) | [13 configurations](configs/04/README.md) · [98% complete](evidence/04-progress.png) |
 
-## What to test
+## Engineering focus
 
-- **01 · Access control** — Compare web access from VLANs 10 and 20 while checking that both clients can resolve the server name.
-- **02 · Return routing** — Trace a request to VLAN 100 and check how the server gateway learns the route back to the client.
-- **03 · NAT** — Compare the translation an outbound wireless session creates with the static mapping for inbound web traffic.
-- **04 · Link redundancy** — Disconnect one member of each LACP and PAgP bundle and check which ports continue forwarding traffic.
+| Lab | Traffic path | Key distinction |
+| --- | --- | --- |
+| 01 | Client VLAN to web server | A client may resolve a hostname while an ACL blocks access to the server. |
+| 02 | EIGRP client to OSPF server | The server gateway needs a return route to the client subnet. |
+| 03 | Wireless client to ISP | Outbound sessions use PAT. Inbound web traffic uses a static mapping. |
+| 04 | Access switches to routed core | SW1 and SW2 use LACP. SW3 and SW4 use PAgP. |
 
-Completion figures come from the original AgunaCourse CCNA 200-301 activities. The [IOS examples](design.md) were reconstructed and checked offline.
+The completion indicators belong to the original AgunaCourse CCNA 200-301 activities. The [IOS reference files](design.md) were reconstructed and checked offline.

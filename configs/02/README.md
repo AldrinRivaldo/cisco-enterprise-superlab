@@ -8,8 +8,6 @@ Core-RTR1 connects two routing domains. A request for the web server in VLAN 100
 
 ## Device configurations
 
-Expand a device to copy its command block from user EXEC mode.
-
 <details>
 <summary><strong>Core-RTR1</strong></summary>
 
@@ -768,6 +766,6 @@ Each row shows one point-to-point connection.
 
 ## Routing boundary
 
-Core-RTR1 redistributes between EIGRP and OSPF. Check the return route on Core-SW2 for 192.168.10.0/24 and the route to 192.168.100.0/24 on Core-RTR2. SW3 Fa0/6 connects to SW4 Fa0/1. Check the labels on the two downstream Core-SW1 trunks.
+Core-RTR1 redistributes routes between EIGRP and OSPF. Core-RTR2 needs a route to 192.168.100.0/24 and Core-SW2 needs a return route to 192.168.10.0/24. SW3 Fa0/6 connects to SW4 Fa0/1.
 
 Use 192.168.100.2 for DNS and .3 for HTTP with gateway .1.
