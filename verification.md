@@ -8,10 +8,10 @@ These are proposed checks for a repeat session in Packet Tracer. Record the devi
 
 [Topology](topologies/01.webp) · [Activity indicator](evidence/01-progress.png)
 
-1. On a VLAN 10 client, use `ipconfig /all` to check the DHCP address, gateway and DNS server.
+1. On a VLAN 20 client, use `ipconfig /all` to check the DHCP address, gateway and DNS server.
 2. Check `show vlan brief` and `show interfaces trunk` on the switches. Follow the VLAN to its gateway and inspect the SVI or router subinterface with `show ip interface brief`.
 3. Check `show ip ospf neighbor` and `show ip route` on the routed path to VLAN 90.
-4. Compare web access by IP and hostname. If only the hostname fails, check DNS. Compare a permitted flow with a restricted flow using the activity policy and `show access-lists`.
+4. Compare web access by IP and hostname. If only the hostname fails, check DNS. Repeat from VLAN 10. DNS should still resolve, while ACL 101 should block access to the web server. Inspect `show access-lists`.
 
 ## 02 · EIGRP and OSPF
 

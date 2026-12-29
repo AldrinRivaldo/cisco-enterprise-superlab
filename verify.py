@@ -6,7 +6,7 @@ import re
 
 for doc in Path('.').rglob('*.md'):
     for dest in re.findall(r'\]\(([^)]+)\)', doc.read_text()):
-        if not dest.startswith('https://'):
+        if not dest.startswith(("https://", "#")):
             assert (doc.parent / dest.split('#')[0]).is_file(), (doc, dest)
 
 for lab, count, links in zip(range(1,5), (9,13,11,13), (4,7,4,7)):
@@ -34,7 +34,7 @@ for lab, count, links in zip(range(1,5), (9,13,11,13), (4,7,4,7)):
         left,x,right,y,_,protocol=[s.strip() for s in row.strip('|').split('|')]
         assert set(nodes)=={left,right}
         for j,(device,p) in enumerate([(left,x),(right,y)],1):
-            port=p if p.startswith('Serial') else 'FastEthernet'+(p if '/' in p else '0/'+p)
+            port=p if p.startswith('Serial') else 'FastEthernet'+p[2:]
             body=files[device].split('interface '+port+'\n',1)[1].split(' exit')[0]
             assert ' ip address '+str(ip_interface(subnet).network[j])+' ' in body
             block=files[device].split('router '+protocol.lower()+' ',1)[1].split(' exit')[0]
