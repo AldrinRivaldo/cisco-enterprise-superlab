@@ -6,3 +6,4 @@
 *.env
 private/
 raw/
+!configs/0[1-4]/*.cfg

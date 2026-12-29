@@ -6,7 +6,7 @@ These are proposed checks for a repeat session in Packet Tracer. Record the devi
 
 ## 01 · Client to web server
 
-[Topology](evidence/01.png) · [Activity indicator](evidence/01-progress.png)
+[Topology](topologies/01.webp) · [Activity indicator](evidence/01-progress.png)
 
 1. On a VLAN 10 client, use `ipconfig /all` to check the DHCP address, gateway and DNS server.
 2. Check `show vlan brief` and `show interfaces trunk` on the switches. Follow the VLAN to its gateway and inspect the SVI or router subinterface with `show ip interface brief`.
@@ -15,7 +15,7 @@ These are proposed checks for a repeat session in Packet Tracer. Record the devi
 
 ## 02 · EIGRP and OSPF
 
-[Topology](evidence/02.png) · [Activity indicator](evidence/02-progress.png)
+[Topology](topologies/02.webp) · [Activity indicator](evidence/02-progress.png)
 
 1. Identify the boundary router with `show ip protocols`. Inspect `show ip eigrp neighbors` and `show ip ospf neighbor`.
 2. On the client gateway, look up the VLAN 100 network in `show ip route`. On the server gateway, look up the client network. Record each route source and next hop.
@@ -23,7 +23,7 @@ These are proposed checks for a repeat session in Packet Tracer. Record the devi
 
 ## 03 · Wireless access and NAT
 
-[Topology](evidence/03.png) · [Activity indicator](evidence/03-progress.png)
+[Topology](topologies/03.webp) · [Activity indicator](evidence/03-progress.png)
 
 1. Confirm wireless association, DHCP settings and gateway reachability. Check the allowed VLANs along the access path and inspect `show spanning-tree`.
 2. Check the internal default route and the edge router's path to the ISP. Generate outbound traffic from an inside client and inspect `show ip nat translations` while the flow is active.
@@ -31,7 +31,7 @@ These are proposed checks for a repeat session in Packet Tracer. Record the devi
 
 ## 04 · Bundled links and forwarding
 
-[Topology](evidence/04.png) · [Activity indicator](evidence/04-progress.png)
+[Topology](topologies/04.webp) · [Activity indicator](evidence/04-progress.png)
 
 1. Run `show etherchannel summary` at both ends of each bundle. Record the protocol, port-channel state and participating members.
 2. Check `show interfaces trunk` and `show spanning-tree` for the target VLAN. Identify the forwarding path and any alternate path.
