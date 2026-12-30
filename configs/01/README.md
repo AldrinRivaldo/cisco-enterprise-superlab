@@ -1,12 +1,58 @@
-# 01 · Inter-VLAN routing and access control
+# 01 · VLAN gateways and server isolation
 
-[All labs](../../README.md) · [Full topology](../../topologies/01.webp) · [Transit links](#transit-links) · [Test plan](../../verification.md)
+[All labs](../../README.md) · [Topology](../../topologies/01.webp) · [Device files](#device-files) · [Tests](#tests) · [Original progress](../../evidence/01-progress.png)
 
-Two multilayer switches route VLANs 10–70. Core-RTR3 connects the remaining users and servers through an 802.1Q trunk. The ACL on the server-facing subinterface lets us test access policy independently of DNS.
+Two multilayer switches route seven user VLANs. Core-RTR3 terminates the client and server trunks on a single physical link.
 
-![Lab 01 topology](../../topologies/01.webp)
+![Packet Tracer topology for lab 01](../../topologies/01.webp)
 
-## Device configurations
+## Deployment
+
+Core-SW2 serves VLANs 10, 20 and 30. Core-SW1 serves 40, 50, 60 and 70. Core-RTR3 serves VLAN 80 and provides the gateway for the static hosts on VLAN 90.
+
+**ACL 101** runs outbound on Fa0/1.90. I interpret the server restriction as the entire server VLAN, including DNS. Compare access by IP from VLANs 10, 60 and 20 before testing names.
+
+## Server settings
+
+Use static /24 addresses with gateway **192.168.90.1**. Set the DNS resolver to **192.168.90.2**.
+
+| Service | Address | Packet Tracer settings |
+|---|---|---|
+| DNS | 192.168.90.2 | A `agunacourse.com` → 192.168.90.3 and CNAME `www.agunacourse.com` → `agunacourse.com` |
+| Web | 192.168.90.3 | Set index.html to `Welcome to AgunaCourse.com` |
+
+## Tests
+
+| Check | Expected outcome |
+|---|---|
+| VLAN 20 → 192.168.90.3 | HTTP loads and DNS resolves through .2 |
+| VLAN 10 and 60 → .2 and .3 | Both hosts blocked. ACL 101 counters rise |
+| VLAN 10 → VLAN 80 PC | Routed ping succeeds |
+
+Run on the relevant devices.
+
+```text
+show ip route
+show ip ospf neighbor
+show access-lists
+show interfaces trunk
+show ip dhcp binding
+```
+
+## Transit links
+
+Each row shows one point-to-point connection.
+
+| Device | Port | Device | Port | Network | Protocol |
+|---|---|---|---|---|---|
+| Core-RTR1 | Fa0/0 | Core-RTR2 | Fa1/0 | 10.10.10.0/30 | OSPF |
+| Core-RTR1 | Fa0/1 | Core-RTR3 | Fa0/0 | 10.10.10.4/30 | OSPF |
+| Core-RTR2 | Fa0/1 | Core-SW2 | Fa0/1 | 10.10.10.8/30 | OSPF |
+| Core-RTR2 | Fa0/0 | Core-SW1 | Fa0/1 | 10.10.10.12/30 | OSPF |
+
+## Device files
+
+Use a clean activity copy. Expand a device for CLI commands or open the linked file. See [deployment notes](../../design.md) first.
 
 <details>
 <summary><strong>Core-RTR1</strong></summary>
@@ -17,6 +63,8 @@ Two multilayer switches route VLANs 10–70. Core-RTR3 connects the remaining us
 enable
 configure terminal
 hostname Core-RTR1
+! Training value for isolated Packet Tracer activities only
+enable secret cisco
 !
 interface FastEthernet0/0
  ip address 10.10.10.1 255.255.255.252
@@ -46,6 +94,8 @@ end
 enable
 configure terminal
 hostname Core-RTR2
+! Training value for isolated Packet Tracer activities only
+enable secret cisco
 !
 interface FastEthernet1/0
  ip address 10.10.10.2 255.255.255.252
@@ -81,13 +131,15 @@ end
 enable
 configure terminal
 hostname Core-RTR3
+! Training value for isolated Packet Tracer activities only
+enable secret cisco
 !
 interface FastEthernet0/0
  ip address 10.10.10.6 255.255.255.252
  no shutdown
  exit
-access-list 101 deny ip 192.168.10.0 0.0.0.255 host 192.168.90.3
-access-list 101 deny ip 192.168.60.0 0.0.0.255 host 192.168.90.3
+access-list 101 deny ip 192.168.10.0 0.0.0.255 192.168.90.0 0.0.0.255
+access-list 101 deny ip 192.168.60.0 0.0.0.255 192.168.90.0 0.0.0.255
 access-list 101 permit ip any any
 !
 interface FastEthernet0/1
@@ -135,6 +187,8 @@ end
 enable
 configure terminal
 hostname Core-SW1
+! Training value for isolated Packet Tracer activities only
+enable secret cisco
 ip routing
 !
 interface FastEthernet0/1
@@ -242,6 +296,8 @@ end
 enable
 configure terminal
 hostname Core-SW2
+! Training value for isolated Packet Tracer activities only
+enable secret cisco
 ip routing
 !
 interface FastEthernet0/1
@@ -353,6 +409,8 @@ end
 enable
 configure terminal
 hostname SW1
+! Training value for isolated Packet Tracer activities only
+enable secret cisco
 vlan 40
  name VLAN40
  exit
@@ -424,6 +482,8 @@ end
 enable
 configure terminal
 hostname SW2
+! Training value for isolated Packet Tracer activities only
+enable secret cisco
 vlan 60
  name VLAN60
  exit
@@ -478,6 +538,8 @@ end
 enable
 configure terminal
 hostname SW3
+! Training value for isolated Packet Tracer activities only
+enable secret cisco
 vlan 80
  name VLAN80
  exit
@@ -539,6 +601,8 @@ end
 enable
 configure terminal
 hostname SW4
+! Training value for isolated Packet Tracer activities only
+enable secret cisco
 vlan 10
  name VLAN10
  exit
@@ -600,20 +664,3 @@ end
 ```
 
 </details>
-
-## Transit links
-
-Each row shows one point-to-point connection.
-
-| Device | Port | Device | Port | Network | Protocol |
-|---|---|---|---|---|---|
-| Core-RTR1 | Fa0/0 | Core-RTR2 | Fa1/0 | 10.10.10.0/30 | OSPF |
-| Core-RTR1 | Fa0/1 | Core-RTR3 | Fa0/0 | 10.10.10.4/30 | OSPF |
-| Core-RTR2 | Fa0/1 | Core-SW2 | Fa0/1 | 10.10.10.8/30 | OSPF |
-| Core-RTR2 | Fa0/0 | Core-SW1 | Fa0/1 | 10.10.10.12/30 | OSPF |
-
-## Services and checks
-
-Set SVR-1 to 192.168.90.2 for DNS and SVR-2 to 192.168.90.3 for HTTP. Use gateway 192.168.90.1. Add a DNS A record for web.lab.test pointing to SVR-2.
-
-ACL 101 blocks IP traffic from VLANs 10 and 60 to SVR-2. VLAN 20 provides the permitted control case. DNS runs on SVR-1 and remains reachable from all three VLANs.

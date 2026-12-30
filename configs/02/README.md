@@ -1,12 +1,61 @@
 # 02 · OSPF and EIGRP redistribution
 
-[All labs](../../README.md) · [Full topology](../../topologies/02.webp) · [Transit links](#transit-links) · [Test plan](../../verification.md)
+[All labs](../../README.md) · [Topology](../../topologies/02.webp) · [Device files](#device-files) · [Tests](#tests) · [Original progress](../../evidence/02-progress.png)
 
-Core-RTR1 connects two routing domains. A request for the web server in VLAN 100 crosses from EIGRP into OSPF. The reply depends on a route back to the client subnet.
+Core-RTR1 exchanges routes between EIGRP AS 10 and OSPF process 1. A browser test checks both the return path and the server policy.
 
-![Lab 02 topology](../../topologies/02.webp)
+![Packet Tracer topology for lab 02](../../topologies/02.webp)
 
-## Device configurations
+## Deployment
+
+Core-RTR2 serves VLANs 10–40 in increments of ten. Core-RTR3 serves 50 and 60. Core-SW1 serves 70, 80 and 90. Connect SW3 Fa0/6 to SW4 Fa0/1. SW6 carries all three downstream VLANs. Core-SW2 hosts VLAN 100.
+
+**block_http** filters traffic leaving Vlan100 toward the web host. Enable both HTTP and HTTPS on that host. Test port 443 first and then check the deny counter after trying port 80.
+
+## Server settings
+
+Use static /24 addresses with gateway **192.168.100.1**. Set the DNS resolver to **192.168.100.2**.
+
+| Service | Address | Packet Tracer settings |
+|---|---|---|
+| DNS | 192.168.100.2 | A `agunacourse.com` → 192.168.100.3 and CNAME `www.agunacourse.com` → `agunacourse.com` |
+| Web | 192.168.100.3 | Set index.html to `Welcome to AgunaCourse.com` |
+
+## Tests
+
+| Check | Expected outcome |
+|---|---|
+| Core-RTR2 / Core-SW2 | D EX for 192.168.100.0/24 and O E2 for 192.168.10.0/24 respectively |
+| Client → 192.168.100.3 | HTTPS works, HTTP fails, DNS still resolves |
+
+Run on the relevant devices.
+
+```text
+show ip route
+show ip ospf neighbor
+show access-lists
+show interfaces trunk
+show ip dhcp binding
+show ip eigrp neighbors
+```
+
+## Transit links
+
+Each row shows one point-to-point connection.
+
+| Device | Port | Device | Port | Network | Protocol |
+|---|---|---|---|---|---|
+| Core-RTR1 | Serial1/2 | Core-RTR2 | Serial1/0 | 10.10.10.0/30 | EIGRP |
+| Core-RTR1 | Serial1/1 | Core-RTR3 | Serial1/0 | 10.10.10.4/30 | EIGRP |
+| Core-RTR1 | Serial1/0 | Core-RTR4 | Serial1/0 | 10.10.10.8/30 | OSPF |
+| Core-RTR1 | Serial1/3 | Core-RTR5 | Serial1/0 | 10.10.10.12/30 | OSPF |
+| Core-RTR4 | Fa0/0 | Core-SW2 | Fa0/1 | 10.10.10.16/30 | OSPF |
+| Core-RTR5 | Fa0/0 | Core-SW2 | Fa0/2 | 10.10.10.20/30 | OSPF |
+| Core-RTR3 | Fa0/1 | Core-SW1 | Fa0/1 | 10.10.10.24/30 | EIGRP |
+
+## Device files
+
+Use a clean activity copy. Expand a device for CLI commands or open the linked file. See [deployment notes](../../design.md) first.
 
 <details>
 <summary><strong>Core-RTR1</strong></summary>
@@ -17,6 +66,8 @@ Core-RTR1 connects two routing domains. A request for the web server in VLAN 100
 enable
 configure terminal
 hostname Core-RTR1
+! Training value for isolated Packet Tracer activities only
+enable secret cisco
 !
 interface Serial1/2
  ip address 10.10.10.1 255.255.255.252
@@ -42,7 +93,7 @@ interface Serial1/3
  no shutdown
  exit
 !
-router eigrp 100
+router eigrp 10
  no auto-summary
  network 10.10.10.0 0.0.0.3
  network 10.10.10.4 0.0.0.3
@@ -52,7 +103,7 @@ router eigrp 100
 router ospf 1
  network 10.10.10.8 0.0.0.3 area 0
  network 10.10.10.12 0.0.0.3 area 0
- redistribute eigrp 100 subnets
+ redistribute eigrp 10 subnets
  exit
 end
 ```
@@ -68,6 +119,8 @@ end
 enable
 configure terminal
 hostname Core-RTR2
+! Training value for isolated Packet Tracer activities only
+enable secret cisco
 !
 interface Serial1/0
  ip address 10.10.10.2 255.255.255.252
@@ -134,7 +187,7 @@ ip dhcp pool VLAN40
  dns-server 192.168.100.2
  exit
 !
-router eigrp 100
+router eigrp 10
  no auto-summary
  network 10.10.10.0 0.0.0.3
  network 192.168.10.0 0.0.0.255
@@ -160,6 +213,8 @@ end
 enable
 configure terminal
 hostname Core-RTR3
+! Training value for isolated Packet Tracer activities only
+enable secret cisco
 !
 interface Serial1/0
  ip address 10.10.10.6 255.255.255.252
@@ -201,7 +256,7 @@ ip dhcp pool VLAN60
  dns-server 192.168.100.2
  exit
 !
-router eigrp 100
+router eigrp 10
  no auto-summary
  network 10.10.10.4 0.0.0.3
  network 10.10.10.24 0.0.0.3
@@ -224,6 +279,8 @@ end
 enable
 configure terminal
 hostname Core-RTR4
+! Training value for isolated Packet Tracer activities only
+enable secret cisco
 !
 interface Serial1/0
  ip address 10.10.10.10 255.255.255.252
@@ -253,6 +310,8 @@ end
 enable
 configure terminal
 hostname Core-RTR5
+! Training value for isolated Packet Tracer activities only
+enable secret cisco
 !
 interface Serial1/0
  ip address 10.10.10.14 255.255.255.252
@@ -282,6 +341,8 @@ end
 enable
 configure terminal
 hostname Core-SW1
+! Training value for isolated Packet Tracer activities only
+enable secret cisco
 ip routing
 !
 interface FastEthernet0/1
@@ -345,11 +406,11 @@ interface FastEthernet0/2
 interface FastEthernet0/3
  switchport trunk encapsulation dot1q
  switchport mode trunk
- switchport trunk allowed vlan 70,90
+ switchport trunk allowed vlan 70,80,90
  no shutdown
  exit
 !
-router eigrp 100
+router eigrp 10
  no auto-summary
  network 10.10.10.24 0.0.0.3
  network 192.168.70.0 0.0.0.255
@@ -373,6 +434,8 @@ end
 enable
 configure terminal
 hostname Core-SW2
+! Training value for isolated Packet Tracer activities only
+enable secret cisco
 ip routing
 !
 interface FastEthernet0/1
@@ -390,7 +453,12 @@ vlan 100
  name VLAN100
  exit
 !
+ip access-list extended block_http
+ deny tcp any host 192.168.100.3 eq 80
+ permit ip any any
+ exit
 interface Vlan100
+ ip access-group block_http out
  ip address 192.168.100.1 255.255.255.0
  no shutdown
  exit
@@ -413,7 +481,12 @@ router ospf 1
  network 10.10.10.16 0.0.0.3 area 0
  network 10.10.10.20 0.0.0.3 area 0
  network 192.168.100.0 0.0.0.255 area 0
- passive-interface Vlan100
+ passive-ip access-list extended block_http
+ deny tcp any host 192.168.100.3 eq 80
+ permit ip any any
+ exit
+interface Vlan100
+ ip access-group block_http out
  exit
 end
 ```
@@ -429,6 +502,8 @@ end
 enable
 configure terminal
 hostname SW1
+! Training value for isolated Packet Tracer activities only
+enable secret cisco
 vlan 10
  name VLAN10
  exit
@@ -483,6 +558,8 @@ end
 enable
 configure terminal
 hostname SW2
+! Training value for isolated Packet Tracer activities only
+enable secret cisco
 vlan 30
  name VLAN30
  exit
@@ -537,6 +614,8 @@ end
 enable
 configure terminal
 hostname SW3
+! Training value for isolated Packet Tracer activities only
+enable secret cisco
 vlan 50
  name VLAN50
  exit
@@ -597,6 +676,8 @@ end
 enable
 configure terminal
 hostname SW4
+! Training value for isolated Packet Tracer activities only
+enable secret cisco
 vlan 50
  name VLAN50
  exit
@@ -651,6 +732,8 @@ end
 enable
 configure terminal
 hostname SW5
+! Training value for isolated Packet Tracer activities only
+enable secret cisco
 vlan 70
  name VLAN70
  exit
@@ -705,8 +788,13 @@ end
 enable
 configure terminal
 hostname SW6
+! Training value for isolated Packet Tracer activities only
+enable secret cisco
 vlan 70
  name VLAN70
+ exit
+vlan 80
+ name VLAN80
  exit
 vlan 90
  name VLAN90
@@ -714,7 +802,7 @@ vlan 90
 !
 interface FastEthernet0/1
  switchport mode trunk
- switchport trunk allowed vlan 70,90
+ switchport trunk allowed vlan 70,80,90
  no shutdown
  exit
 !
@@ -734,12 +822,26 @@ interface FastEthernet0/3
 !
 interface FastEthernet0/4
  switchport mode access
- switchport access vlan 90
+ switchport access vlan 80
  spanning-tree portfast
  no shutdown
  exit
 !
 interface FastEthernet0/5
+ switchport mode access
+ switchport access vlan 80
+ spanning-tree portfast
+ no shutdown
+ exit
+!
+interface FastEthernet0/6
+ switchport mode access
+ switchport access vlan 90
+ spanning-tree portfast
+ no shutdown
+ exit
+!
+interface FastEthernet0/7
  switchport mode access
  switchport access vlan 90
  spanning-tree portfast
@@ -749,23 +851,3 @@ end
 ```
 
 </details>
-
-## Transit links
-
-Each row shows one point-to-point connection.
-
-| Device | Port | Device | Port | Network | Protocol |
-|---|---|---|---|---|---|
-| Core-RTR1 | Serial1/2 | Core-RTR2 | Serial1/0 | 10.10.10.0/30 | EIGRP |
-| Core-RTR1 | Serial1/1 | Core-RTR3 | Serial1/0 | 10.10.10.4/30 | EIGRP |
-| Core-RTR1 | Serial1/0 | Core-RTR4 | Serial1/0 | 10.10.10.8/30 | OSPF |
-| Core-RTR1 | Serial1/3 | Core-RTR5 | Serial1/0 | 10.10.10.12/30 | OSPF |
-| Core-RTR4 | Fa0/0 | Core-SW2 | Fa0/1 | 10.10.10.16/30 | OSPF |
-| Core-RTR5 | Fa0/0 | Core-SW2 | Fa0/2 | 10.10.10.20/30 | OSPF |
-| Core-RTR3 | Fa0/1 | Core-SW1 | Fa0/1 | 10.10.10.24/30 | EIGRP |
-
-## Routing boundary
-
-Core-RTR1 redistributes routes between EIGRP and OSPF. Core-RTR2 needs a route to 192.168.100.0/24 and Core-SW2 needs a return route to 192.168.10.0/24. SW3 Fa0/6 connects to SW4 Fa0/1.
-
-Use 192.168.100.2 for DNS and .3 for HTTP with gateway .1.

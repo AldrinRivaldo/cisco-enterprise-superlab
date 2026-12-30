@@ -1,12 +1,68 @@
 # 03 · Wireless access and NAT
 
-[All labs](../../README.md) · [Full topology](../../topologies/03.webp) · [Transit links](#transit-links) · [Test plan](../../verification.md)
+[All labs](../../README.md) · [Topology](../../topologies/03.webp) · [Device files](#device-files) · [Tests](#tests) · [Original progress](../../evidence/03-progress.png)
 
-A wireless client reaches the ISP through PAT. A public client reaches the internal web server through a static mapping. Each direction exercises a different translation on Core-RTR1.
+Core-RTR1 originates the default route for the OSPF ring. Dynamic NAT gives clients outbound access while a fixed translation publishes the web server.
 
-![Lab 03 topology](../../topologies/03.webp)
+![Packet Tracer topology for lab 03](../../topologies/03.webp)
 
-## Device configurations
+## Deployment
+
+Core-RTR2 uses native VLAN 1 for servers. Core-RTR4 serves VLANs 2–7 and Core-RTR3 serves 8–13. SW4 uses priority 24576 for VLANs 8–13 on the Rapid PVST triangle.
+
+- Connect the AP to SW2 Fa0/2 in VLAN 2. Set SSID `AgunaCourse Wifi`, WPA2-PSK and training key `12345678`. Join all three phones with DHCP.
+- Set mail on PC1 and PC2 as described below. ACL 102 on Core-RTR2 Fa0/0.1 denies VLAN 2 all IP access to web and mail, leaving DNS reachable.
+- In an isolated copy, use 8.8.8.8/24 with gateway 8.8.8.1 on the simulated public side. Use a Server-PT with HTTP for the Google test if building from scratch. A laptop alone cannot serve the website. Keep the supplied ISP settings when locked.
+- Add A record `google.com` → `8.8.8.8` and CNAME `www.google.com` → `google.com`. ACL 1 selects internal sources. The example dynamic pool 103.1.1.10–200 excludes the edge and static mapping 103.1.1.3 → 192.168.1.3. From the public client browse to the latter mapping's public IP.
+
+## Server settings
+
+Use static /24 addresses with gateway **192.168.1.1**. Set the DNS resolver to **192.168.1.2**.
+
+| Service | Address | Packet Tracer settings |
+|---|---|---|
+| DNS | 192.168.1.2 | A `agunacourse.com` → 192.168.1.3 and CNAME `www.agunacourse.com` → `agunacourse.com` |
+| Web | 192.168.1.3 | Set index.html to `Welcome to AgunaCourse.com` |
+| Email | 192.168.1.4 | A `mail.agunacourse.com` → 192.168.1.4. Enable SMTP and POP3 for `agunacourse.com` |
+
+Use `user1` and `user2` respectively on PC1 and PC2. Use the activity password `123` for both. Enter each full email address, the short username and `mail.agunacourse.com` for both servers.
+
+## Tests
+
+| Check | Expected outcome |
+|---|---|
+| VLAN 2 → DNS, web and mail | DNS resolves, direct connections to .3 and .4 fail |
+| PC1 ↔ PC2 | Mail delivered in both directions |
+| Client → simulated Google | Dynamic mapping appears in show ip nat translations |
+| Public client → 103.1.1.3 | Internal web page loads |
+| SW4 and Core-RTR4 | SW4 is root for VLANs 8–13. Core-RTR4 learns an OSPF default |
+
+Run on the relevant devices.
+
+```text
+show ip route
+show ip ospf neighbor
+show access-lists
+show interfaces trunk
+show ip dhcp binding
+show ip nat translations
+show spanning-tree vlan 8
+```
+
+## Transit links
+
+Each row shows one point-to-point connection.
+
+| Device | Port | Device | Port | Network | Protocol |
+|---|---|---|---|---|---|
+| Core-RTR1 | Serial1/0 | Core-RTR2 | Serial1/0 | 10.10.10.0/30 | OSPF |
+| Core-RTR2 | Serial1/1 | Core-RTR4 | Serial1/0 | 10.10.10.4/30 | OSPF |
+| Core-RTR1 | Serial1/1 | Core-RTR3 | Serial1/0 | 10.10.10.8/30 | OSPF |
+| Core-RTR4 | Serial1/1 | Core-RTR3 | Serial1/1 | 10.10.10.12/30 | OSPF |
+
+## Device files
+
+Use a clean activity copy. Expand a device for CLI commands or open the linked file. See [deployment notes](../../design.md) first.
 
 <details>
 <summary><strong>Core-RTR1</strong></summary>
@@ -17,6 +73,8 @@ A wireless client reaches the ISP through PAT. A public client reaches the inter
 enable
 configure terminal
 hostname Core-RTR1
+! Training value for isolated Packet Tracer activities only
+enable secret cisco
 !
 interface Serial1/0
  ip address 10.10.10.1 255.255.255.252
@@ -43,7 +101,8 @@ interface Serial1/1
  exit
 ip route 0.0.0.0 0.0.0.0 103.1.1.1
 access-list 1 permit 192.168.0.0 0.0.255.255
-ip nat inside source list 1 interface FastEthernet0/0 overload
+ip nat pool CLIENTS 103.1.1.10 103.1.1.200 netmask 255.255.255.0
+ip nat inside source list 1 pool CLIENTS
 ip nat inside source static 192.168.1.3 103.1.1.3
 !
 router ospf 1
@@ -65,6 +124,8 @@ end
 enable
 configure terminal
 hostname Core-RTR2
+! Training value for isolated Packet Tracer activities only
+enable secret cisco
 !
 interface Serial1/0
  ip address 10.10.10.2 255.255.255.252
@@ -81,7 +142,11 @@ interface FastEthernet0/0
  no shutdown
  exit
 !
+access-list 102 deny ip 192.168.2.0 0.0.0.255 host 192.168.1.3
+access-list 102 deny ip 192.168.2.0 0.0.0.255 host 192.168.1.4
+access-list 102 permit ip any any
 interface FastEthernet0/0.1
+ ip access-group 102 out
  encapsulation dot1Q 1 native
  ip address 192.168.1.1 255.255.255.0
  no shutdown
@@ -91,7 +156,11 @@ router ospf 1
  network 10.10.10.0 0.0.0.3 area 0
  network 10.10.10.4 0.0.0.3 area 0
  network 192.168.1.0 0.0.0.255 area 0
- passive-interface FastEthernet0/0.1
+ passive-access-list 102 deny ip 192.168.2.0 0.0.0.255 host 192.168.1.3
+access-list 102 deny ip 192.168.2.0 0.0.0.255 host 192.168.1.4
+access-list 102 permit ip any any
+interface FastEthernet0/0.1
+ ip access-group 102 out
  exit
 end
 ```
@@ -107,6 +176,8 @@ end
 enable
 configure terminal
 hostname Core-RTR3
+! Training value for isolated Packet Tracer activities only
+enable secret cisco
 !
 interface Serial1/0
  ip address 10.10.10.10 255.255.255.252
@@ -230,6 +301,8 @@ end
 enable
 configure terminal
 hostname Core-RTR4
+! Training value for isolated Packet Tracer activities only
+enable secret cisco
 !
 interface Serial1/0
  ip address 10.10.10.6 255.255.255.252
@@ -241,9 +314,6 @@ interface Serial1/1
  clock rate 64000
  no shutdown
  exit
-access-list 110 deny icmp 192.168.2.0 0.0.0.255 host 192.168.1.3 echo
-access-list 110 deny icmp 192.168.2.0 0.0.0.255 host 192.168.1.4 echo
-access-list 110 permit ip any any
 !
 interface FastEthernet0/0
  no shutdown
@@ -252,7 +322,6 @@ interface FastEthernet0/0
 interface FastEthernet0/0.2
  encapsulation dot1Q 2
  ip address 192.168.2.1 255.255.255.0
- ip access-group 110 in
  no shutdown
  exit
 !
@@ -362,6 +431,8 @@ end
 enable
 configure terminal
 hostname ISP
+! Training value for isolated Packet Tracer activities only
+enable secret cisco
 !
 interface FastEthernet0/0
  ip address 103.1.1.1 255.255.255.0
@@ -369,7 +440,7 @@ interface FastEthernet0/0
  exit
 !
 interface FastEthernet1/0
- ip address 203.0.113.1 255.255.255.0
+ ip address 8.8.8.1 255.255.255.0
  no shutdown
  exit
 end
@@ -386,10 +457,9 @@ end
 enable
 configure terminal
 hostname SW1
+! Training value for isolated Packet Tracer activities only
+enable secret cisco
 spanning-tree mode rapid-pvst
-vlan 1
- name VLAN1
- exit
 !
 interface FastEthernet0/1
  switchport mode trunk
@@ -431,6 +501,8 @@ end
 enable
 configure terminal
 hostname SW2
+! Training value for isolated Packet Tracer activities only
+enable secret cisco
 spanning-tree mode rapid-pvst
 vlan 2
  name VLAN2
@@ -496,6 +568,8 @@ end
 enable
 configure terminal
 hostname SW3
+! Training value for isolated Packet Tracer activities only
+enable secret cisco
 spanning-tree mode rapid-pvst
 vlan 5
  name VLAN5
@@ -568,6 +642,8 @@ end
 enable
 configure terminal
 hostname SW4
+! Training value for isolated Packet Tracer activities only
+enable secret cisco
 spanning-tree mode rapid-pvst
 vlan 8
  name VLAN8
@@ -620,6 +696,8 @@ end
 enable
 configure terminal
 hostname SW5
+! Training value for isolated Packet Tracer activities only
+enable secret cisco
 spanning-tree mode rapid-pvst
 vlan 8
  name VLAN8
@@ -707,6 +785,8 @@ end
 enable
 configure terminal
 hostname SW6
+! Training value for isolated Packet Tracer activities only
+enable secret cisco
 spanning-tree mode rapid-pvst
 vlan 8
  name VLAN8
@@ -798,22 +878,3 @@ end
 ```
 
 </details>
-
-## Transit links
-
-Each row shows one point-to-point connection.
-
-| Device | Port | Device | Port | Network | Protocol |
-|---|---|---|---|---|---|
-| Core-RTR1 | Serial1/0 | Core-RTR2 | Serial1/0 | 10.10.10.0/30 | OSPF |
-| Core-RTR2 | Serial1/1 | Core-RTR4 | Serial1/0 | 10.10.10.4/30 | OSPF |
-| Core-RTR1 | Serial1/1 | Core-RTR3 | Serial1/0 | 10.10.10.8/30 | OSPF |
-| Core-RTR4 | Serial1/1 | Core-RTR3 | Serial1/1 | 10.10.10.12/30 | OSPF |
-
-## Edge and endpoint settings
-
-- SW1 uses native VLAN 1. Set DNS, HTTP and mail to 192.168.1.2, .3 and .4 with gateway .1. Point web.lab.test and mail.lab.test to the corresponding addresses.
-- Connect the AP to SW2 Fa0/2 on VLAN 2. Set a private WPA2 key locally and join the three phones via DHCP.
-- The simulated public client uses 203.0.113.2/24 with gateway 203.0.113.1. The isolated ISP link uses 103.1.1.0/24.
-- For this example, PAT uses 103.1.1.2 and static NAT maps the web server to 103.1.1.3. The sample ACL blocks wireless echo requests to web and mail while allowing HTTP.
-- SW4 is the spanning-tree root for VLANs 8–13.

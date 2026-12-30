@@ -1,31 +1,13 @@
-# Implementation notes
+# Deployment notes
 
-[Overview](README.md) · [Test plan](verification.md)
+[Lab index](README.md) · [Test matrix](verification.md)
 
-The topology screenshots and activity indicators come from my original Packet Tracer sessions. The IOS files are a later reconstruction based on the diagrams, activity instructions and public guides. I checked their internal consistency offline. They have not been replayed in Packet Tracer.
+1. Use an isolated Packet Tracer copy. Lab passwords, simulated public IPs and DNS names belong only in this environment. The enable secret is `cisco` as required by the exercises.
+2. Match physical links against the diagram. Where labels overlap, the per-lab transit table and port assignments document the chosen mapping. Use clock rate only on the DCE side. Fixed 802.1Q switches may omit the encapsulation command.
+3. Configure VLANs, trunks and access ports first. The lab 04 VTP server must advertise the VLANs before client access assignments. Keep VLAN 1 at its default name.
+4. Check gateway reachability and DHCP leases. Pools reserve .1 through .10. Check routing adjacencies and both directions of each path before testing access policy. To reproduce the unrestricted baseline, defer the ip access-group lines until that step.
+5. Configure endpoint services in the GUI. Apply the ACL bindings, repeat the same tests and capture counters. Save with `copy running-config startup-config` and save a separate activity copy.
 
-## Lab conventions
+## Interpretation limits
 
-| Setting | Value in this implementation |
-|---|---|
-| Routing | OSPF process 1, area 0 · EIGRP AS 100 |
-| User networks | 192.168.x.0/24 where x is the VLAN ID |
-| DHCP | Gateway .1, dynamic pools exclude .1 through .10 |
-| Transit links | /30 per link, lower usable address on the left side of each table |
-| Access and NAT | Per-lab policies and mappings are documented alongside the device files |
-
-The device files target an isolated Packet Tracer topology. Physical port assignments depend on the installed modules. Only the serial DCE endpoint supplies clocking. Server applications and wireless credentials are configured through the Packet Tracer GUI.
-
-## Offline checks
-
-Run from the repository root.
-
-```bash
-python3 verify.py
-```
-
-The script checks addressing, transit endpoints, routing statements, local DHCP gateways, EtherChannel modes and internal links.
-
-## Sources
-
-AgunaCourse supplied the original activities. Public supplemental sources include a [Lab 01 walkthrough](https://gantengjanuar.github.io/posts/2025/02/cisco-superlab-1/), [Lab 02 notes](https://www.scribd.com/document/987257422/Superlab-Ccna-Cisco-200-301-Session-2) and [Lab 03 guide](https://www.scribd.com/document/978733199/SUPERLAB). Lab 04 draws on the captured diagram and visible activity instructions.
+The CLI examples assume area 0 and the displayed interface families. Feature support varies across simulator images, especially authenticated NTP and multilayer switch ACLs. Record rejected commands and model details. The test matrix describes expected behavior only.
